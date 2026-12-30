@@ -1,0 +1,31 @@
+name: Compilar
+on:
+  push:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  firmware:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Instalar compilador
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi make
+      - name: Bajar SDK
+        run: |
+          git clone https://github.com/wuwbobo/rtl8762c-sdk-gcc.git sdk
+          git -C sdk checkout 88aa8c7b72370f86a0841a07610901ef4091094e
+      - name: Compilar
+        run: |
+          chmod +x sdk/tool/memory_icf/MemDefine sdk/tool/hex2bin/Hex2Bin
+          chmod +x sdk/tool/prepend_header/prepend_header sdk/tool/md5/md5
+          cd sdk/board/evb/silent_ota_gcc
+          sed -i 's#MemDefine\.exe#MemDefine#' Makefile
+          make
+          ls -l bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: sdk/board/evb/silent_ota_gcc/bin/*.bin
+          if-no-files-found: error
